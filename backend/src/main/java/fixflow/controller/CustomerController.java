@@ -1,10 +1,13 @@
 package fixflow.controller;
 
+import fixflow.dto.CustomerRequest;
 import fixflow.entity.Customer;
 import fixflow.service.CustomerService;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import fixflow.repository.CustomerRepository;
 
 @RestController
 @RequestMapping("/api/customers")
@@ -12,19 +15,25 @@ import java.util.List;
 public class CustomerController {
 
     private final CustomerService customerService;
-    public CustomerController(CustomerService customerService) {
+    private final CustomerRepository customerRepository;
+
+    public CustomerController(CustomerService customerService, CustomerRepository customerRepository) {
         this.customerService = customerService;
+        this.customerRepository = customerRepository;
     }
 
     // Create Customer
     @PostMapping
-    public Customer createCustomer(@RequestBody Customer customer) {
+    public Customer createCustomer(@Valid @RequestBody CustomerRequest customer) {
         return customerService.saveCustomer(customer);
     }
 
     // Get All Customers
     @GetMapping
-    public List<Customer> getAllCustomers() {
+    public List<Customer> getAllCustomers(@RequestParam(required = false) String search) {
+        if (search != null && !search.isBlank()) {
+            return customerRepository.findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(search, search);
+        }
         return customerService.getAllCustomers();
     }
 
@@ -39,5 +48,14 @@ public class CustomerController {
     public String deleteCustomer(@PathVariable Long id) {
         customerService.deleteCustomer(id);
         return "Customer deleted successfully";
+    }
+
+    // update customer
+    @PutMapping("/{id}")
+    public Customer updateCustomer(
+            @PathVariable Long id,
+            @Valid @RequestBody CustomerRequest customer) {
+
+        return customerService.updateCustomer(id, customer);
     }
 }

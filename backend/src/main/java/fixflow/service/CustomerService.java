@@ -1,5 +1,6 @@
 package fixflow.service;
 
+import fixflow.dto.CustomerRequest;
 import fixflow.entity.Customer;
 import fixflow.repository.CustomerRepository;
 
@@ -15,9 +16,19 @@ public class CustomerService {
         this.customerRepository = customerRepository;
     }
 
-    // Create Customer
-    public Customer saveCustomer(Customer customer) {
+    public Customer saveCustomer(CustomerRequest request) {
+        if (customerRepository.existsByEmailIgnoreCase(request.email())) {
+            throw new IllegalArgumentException("A customer with this email already exists");
+        }
+        Customer customer = new Customer();
+        customer.setName(request.name().trim());
+        customer.setEmail(request.email().trim());
+        customer.setPhone(request.phone().trim());
         return customerRepository.save(customer);
+    }
+
+    public Customer saveCustomer(Customer customer) {
+        return saveCustomer(new CustomerRequest(customer.getName(), customer.getEmail(), customer.getPhone()));
     }
 
     // Get All Customers
@@ -35,5 +46,21 @@ public class CustomerService {
     // Delete Customer
     public void deleteCustomer(Long id) {
         customerRepository.deleteById(id);
+    }
+
+    public Customer updateCustomer(Long id, CustomerRequest request) {
+        Customer customer = getCustomerById(id);
+        if (customerRepository.existsByEmailIgnoreCaseAndIdNot(request.email(), id)) {
+            throw new IllegalArgumentException("A customer with this email already exists");
+        }
+        customer.setName(request.name().trim());
+        customer.setEmail(request.email().trim());
+        customer.setPhone(request.phone().trim());
+        return customerRepository.save(customer);
+    }
+
+    public Customer updateCustomer(Long id, Customer updatedCustomer) {
+        return updateCustomer(id, new CustomerRequest(
+                updatedCustomer.getName(), updatedCustomer.getEmail(), updatedCustomer.getPhone()));
     }
 }
